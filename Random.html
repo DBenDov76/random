@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Random Number Generator</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f5f7fa; padding: 20px; }
+        h1 { text-align: center; color: #004aad; }
+        .section {
+            background: white; border-radius: 12px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            padding: 20px; margin: 20px auto; max-width: 800px;
+        }
+        label { display: inline-block; width: 160px; font-weight: bold; }
+        input[type="number"] { width: 80px; padding: 5px; margin: 3px; }
+        button {
+            background-color: #0073e6; color: white; border: none; border-radius: 8px;
+            padding: 10px 20px; cursor: pointer; font-size: 15px; margin-top: 10px;
+        }
+        button:hover { background-color: #005bb5; }
+        .output { margin-top: 15px; font-size: 18px; background: #eef3fb; padding: 10px; border-radius: 8px; }
+        .specific-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; margin-bottom: 10px; }
+        .specific-grid div { display: flex; align-items: center; gap: 5px; }
+        .sub-label { font-size: 13px; color: #444; }
+    </style>
+</head>
+<body>
+
+<h1>Random Number Generator</h1>
+
+<!-- OPTION 1 (כמו אצלך) -->
+<div class="section">
+    <h2>Option 1: Generate from Range</h2>
+    <label>Minimum:</label> <input type="number" id="minRange"><br>
+    <label>Maximum:</label> <input type="number" id="maxRange"><br>
+    <label>How many:</label> <input type="number" id="countRange"><br>
+    <label>Allow repeats:</label> <input type="checkbox" id="repeatRange"><br>
+    <button onclick="generateFromRange()">Generate Numbers</button>
+    <div class="output" id="outputRange"></div>
+</div>
+
+<!-- OPTION 2 -->
+<div class="section">
+    <h2>Option 2: Generate from Specific Numbers (with repeat control)</h2>
+    <div class="specific-grid" id="specificGrid"><!-- JS builds 10 rows --></div>
+    <label>Total to generate:</label> <input type="number" id="countSpecific" placeholder="(optional)"><br>
+    <button onclick="generateFromSpecific()">Generate from List</button>
+    <div class="output" id="outputSpecific"></div>
+</div>
+
+<script>
+function generateFromRange() {
+    const min = parseInt(document.getElementById('minRange').value);
+    const max = parseInt(document.getElementById('maxRange').value);
+    const count = parseInt(document.getElementById('countRange').value);
+    const allowRepeats = document.getElementById('repeatRange').checked;
+
+    if (isNaN(min) || isNaN(max) || isNaN(count) || min >= max || count <= 0) {
+        alert("Please fill valid range values!");
+        return;
+    }
+
+    let result = [];
+    while (result.length < count) {
+        let num = Math.floor(Math.random() * (max - min + 1)) + min;
+        if (allowRepeats || !result.includes(num)) {
+            result.push(num);
+        }
+        if (!allowRepeats && result.length >= (max - min + 1)) break;
+    }
+
+    document.getElementById('outputRange').innerText =
+        "Generated numbers: " + result.join(", ");
+}
+
+// Build 10 rows dynamically
+window.onload = function() {
+    const grid = document.getElementById('specificGrid');
+    for (let i = 1; i <= 10; i++) {
+        const div = document.createElement('div');
+        div.innerHTML = `
+            <span class="sub-label">#${i}</span>
+            <input type="number" id="num${i}" placeholder="Number">
+            <span class="sub-label">Repeat:</span>
+            <input type="number" id="rep${i}" placeholder="Times" min="1">
+        `;
+        grid.appendChild(div);
+    }
+};
+
+function generateFromSpecific() {
+    let numberPool = [];
+
+    // בנה בריכה לפי הכמויות שהוזנו
+    for (let i = 1; i <= 10; i++) {
+        const numVal = parseInt(document.getElementById('num' + i).value);
+        let repVal = parseInt(document.getElementById('rep' + i).value);
+
+        if (!isNaN(numVal) && !isNaN(repVal) && repVal > 0) {
+            for (let r = 0; r < repVal; r++) numberPool.push(numVal);
+        }
+    }
+
+    if (numberPool.length === 0) {
+        alert("Please fill at least one number with a positive repeat value!");
+        return;
+    }
+
+    // סך כל ההופעות האפשריות לפי ההזנה
+    const totalPool = numberPool.length;
+
+    // קרא את הבקשה של המשתמש; אם ריק → נבחר את כל הבריכה
+    let count = parseInt(document.getElementById('countSpecific').value);
+    if (isNaN(count) || count <= 0) count = totalPool;
+
+    if (count > totalPool) {
+        alert("Total to generate exceeds the total allowed by your repeat counts (" + totalPool + ").");
+        return;
+    }
+
+    // ערבב (Fisher–Yates) ואח״כ קח count פריטים ללא החזרות
+    for (let i = numberPool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [numberPool[i], numberPool[j]] = [numberPool[j], numberPool[i]];
+    }
+    const result = numberPool.slice(0, count);
+
+    document.getElementById('outputSpecific').innerText =
+        "Generated numbers (" + result.length + "): " + result.join(", ");
+}
+</script>
+
+</body>
+</html>
